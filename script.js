@@ -1,10 +1,6 @@
 const audio = document.querySelector("#audio");
-const lyricCredits = {
-  Ekumena: "Tekst: Višnja · Muzika: Damjan",
-  "Mali prda smrda":
-    "Tekst i muzika: Damjan Pavlica (tata) · Glas i crteži: Iskra Pavlica (6 godina)",
-  "Noć pod nebom": "Tekst: Tijana Soleša · Muzika: Damjan od Resnika",
-};
+// Potpis je poslednji red txt fajla: "Tekst: …" ili "Tekst i muzika: …"
+const CREDIT_LINE = /\n\s*(Tekst(?: i muzika)?: .+)\s*$/;
 
 const nowPlaying = document.querySelector("#now-playing");
 const playButton = document.querySelector("#main-play");
@@ -42,16 +38,19 @@ const lyricsTitle = lyricsDialog.querySelector("#lyrics-title");
 const lyricsContent = lyricsDialog.querySelector("#lyrics-content");
 const lyricsCredit = lyricsDialog.querySelector("#lyrics-credit");
 
-async function openLyrics(title, resource) {
+async function openLyrics(title, file) {
   lyricsTitle.textContent = title;
-  lyricsCredit.hidden = !resource.credit;
-  lyricsCredit.textContent = resource.credit ?? "";
+  lyricsCredit.hidden = true;
   lyricsContent.textContent = "Učitavanje teksta…";
   lyricsDialog.showModal();
   try {
-    const response = await fetch(resource.file);
+    const response = await fetch(file);
     if (!response.ok) throw new Error();
-    lyricsContent.textContent = await response.text();
+    const text = await response.text();
+    const credit = text.match(CREDIT_LINE);
+    lyricsContent.textContent = credit ? text.slice(0, credit.index) : text;
+    lyricsCredit.textContent = credit?.[1] ?? "";
+    lyricsCredit.hidden = !credit;
   } catch {
     lyricsContent.textContent = "Tekst trenutno nije dostupan.";
   }
@@ -67,10 +66,7 @@ visibleTracks.forEach((item) => {
   if (!link) return;
   link.addEventListener("click", (event) => {
     event.preventDefault();
-    openLyrics(title, {
-      file: link.getAttribute("href"),
-      credit: lyricCredits[title],
-    });
+    openLyrics(title, link.getAttribute("href"));
   });
 });
 
